@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.local
+*.log
+*.tmp
+*.docx
+.DS_Store
+Thumbs.db
+*.gdoc
+*.gsheet
+*.gslides

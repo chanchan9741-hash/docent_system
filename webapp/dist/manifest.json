@@ -1,0 +1,10 @@
+{
+  "name": "Spot-AI Docent 스마트 박물관 가이드",
+  "short_name": "Spot-AI Docent",
+  "description": "앱 설치 없이 QR/NFC로 접속하는 초지향성 스마트 박물관 AI 도슨트 웹앱",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F5F0",
+  "theme_color": "#18181B",
+  "orientation": "portrait"
+}
