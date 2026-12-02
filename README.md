@@ -52,7 +52,28 @@ flowchart LR
 
 ---
 
-## 4. 기술 스택
+## 4. 핵심 문제 해결 경험 (STAR)
+
+### 사례 1. 다중 관람객 음성 충돌 제거 및 1:N 무음 실시간 시각·자막 싱크
+- **S (Situation · 상황):** 전시장에서는 여러 국적·연령대 관람객이 같은 유물 앞에 동시에 서는 경우가 잦아 스피커를 개인 언어로 바꾸면 음성 충돌이 발생하고, 반대로 앱에서 TTS를 재생하면 이어폰 없이 관람 공간 소음을 유발하며, 이동 중 화면이 강제로 바뀌면 질문 입력 흐름이 끊기는 문제가 있었습니다.
+- **T (Task · 과제):** 현장 초지향성 스피커와 스마트폰 웹앱의 역할을 분리해 **음성 충돌 0건**을 유지하면서, 스피커의 현재 해설 구간(`segment_idx`)에 맞춰 **앱은 무음으로 부위별 확대 시각자료와 다국어·큰 글씨 자막을 실시간 1:N 동기화**해야 했습니다.
+- **A (Action · 행동):**
+  - 스피커는 `1.5초` 체류 감지(`0.7초` 단순 통행 필터링) 시 공용 한국어 해설을 구간 0~3으로 자율 재생하도록 설계했습니다.
+  - [server/index.mjs](webapp/server/index.mjs)를 외부 npm 패키지 없이 Node.js 표준 모듈만으로 HTTP + RFC 6455 WebSocket + SSE 허브로 구현해 `PLAYBACK_SYNC(segmentIdx)`를 1:N 브로드캐스트했습니다.
+  - 프론트엔드 [ExhibitVisualStage.tsx](webapp/src/components/ExhibitVisualStage.tsx)와 [VisitorGuide.tsx](webapp/src/components/VisitorGuide.tsx)에서 앱 내 오디오 출력은 완전히 제거하고 SVG `viewBox` 자동 줌·포커스 링, `4개 언어 × 3단계 × 20pt 큰 글씨`, 질문 중 강제 전환을 막고 상단 배너만 띄우는 **`Auto-Sync Lock`** 을 구현했습니다.
+- **R (Result · 결과):** `node server/smoke-test.mjs` 통합 테스트 7개 항목(WS `segmentIdx=2` 동기화, `PASS_BY` 필터링, `MOVE_NEARBY` Lock 배너, `/api/v1/health`, `dist/` 서빙 등)을 전량 통과했고, `npm install` 없는 단일 명령 실행 및 PC–모바일 핫스팟 실시간 연동을 확인했습니다.
+
+### 사례 2. 지시어 꼬리 질문 문맥 반영 및 환각 방어 Strict RAG
+- **S (Situation · 상황):** 관람객은 해설을 듣던 중 *"방금 말한 악기 부는 사람들은 누구야?"* 처럼 대상 유물·부위를 생략한 지시어 질문을 던지는 경우가 많아 일반 RAG만으로는 직전 문맥을 찾기 어렵고, 근거 없는 질문이나 잘못된 전제에 AI가 환각 답변을 생성할 위험이 있었습니다.
+- **T (Task · 과제):** 현재 스피커 재생 구간의 문맥을 자동 결합해 지시어 질문을 정확히 해석하고, 검증된 학예 자료 외 질문 거절·오개념 교정·학예사 즉시 보강까지 가능한 **Strict RAG 파이프라인**을 구축해야 했습니다.
+- **A (Action · 행동):**
+  - [ragEngine.mjs](webapp/shared/ragEngine.mjs)에 `exhibit_id` 사전 필터링을 강제하고, 지시어 패턴 감지 시 현재 재생 중인 `lastSegmentIdx`의 `topicKeywords` 및 발화 텍스트를 검색 쿼리에 자동 결합했습니다.
+  - 프롬프트 인젝션 가드, 오개념 탐지 시 `[사실 정정]` 교정, 근거 미달 시 `[자료 미확인]` 거절 및 **Knowledge Gap 자동 적재**, [AdminDashboard.tsx](webapp/src/components/AdminDashboard.tsx)의 학예사 CMS 즉시 인덱스 반영 기능을 구현했습니다.
+- **R (Result · 결과):** 스모크 테스트에서 `lastSegmentIdx=2` 기반 지시어 질문(`오악사`)의 문맥 반영 응답, `[사실 정정]` 교정, `[자료 미확인]` Knowledge Gap 자동 기록 및 CMS 문서 추가 즉시 반영까지 E2E 검증을 완료했습니다.
+
+---
+
+## 5. 기술 스택
 
 | 영역 | 사용 기술 |
 | :--- | :--- |
@@ -64,7 +85,7 @@ flowchart LR
 
 ---
 
-## 5. 빠른 실행 및 테스트 (Zero-Install)
+## 6. 빠른 실행 및 테스트 (Zero-Install)
 
 백엔드 서버가 Node.js 내장 모듈만으로 동작하며 빌드된 정적 파일([webapp/dist/](webapp/dist))을 포함하고 있어 **`npm install` 없이 바로 실행**할 수 있습니다.
 
@@ -95,7 +116,7 @@ docker run -d -p 8787:8787 -e PORT=8787 spot-ai-docent
 
 ---
 
-## 6. 저장소 구조
+## 7. 저장소 구조
 
 ```text
 docent_system/
@@ -126,7 +147,7 @@ docent_system/
 
 ---
 
-## 7. 상세 설계 문서
+## 8. 상세 설계 문서
 
 - [졸업작품 기획서 (`docs/01_project_proposal.md`)](docs/01_project_proposal.md)
 - [시스템 아키텍처 설계서 (`docs/02_system_architecture.md`)](docs/02_system_architecture.md)
