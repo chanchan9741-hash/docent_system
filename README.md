@@ -1,3 +1,7 @@
+<p align="right">
+  <b>🇰🇷 한국어</b> | <a href="./README.en.md">🇺🇸 English</a> | <a href="./README.ja.md">🇯🇵 日本語</a>
+</p>
+
 # Spot-AI Docent (스팟 AI 도슨트)
 
 > **현장 초지향성 스피커의 음성 해설 구간(`segment_idx`)에 맞춰, 스마트폰 앱은 완전 무음 상태로 확대 시각자료 · 다국어 큰 글씨 자막 · 문맥 연동 Strict RAG AI Q&A를 실시간 1:N 동기화하는 스마트 박물관 도슨트 시스템**
